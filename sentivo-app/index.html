@@ -1,0 +1,584 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0f1726" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="SENTIVO" />
+  <title>SENTIVO App</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png" />
+  <link rel="apple-touch-icon" sizes="192x192" href="icons/icon-192.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700&family=Noto+Sans+Devanagari:wght@400;600;700;800&family=Noto+Sans+Tamil:wght@400;600;700;800&family=Noto+Sans+Telugu:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body class="mode-standby">
+  <div class="mobile-app">
+    <!-- Sticky App Header -->
+    <header class="app-header">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 28 28" width="22" height="22" fill="none">
+            <path d="M14 2.5L24 6.5V13.8C24 19.6 19.7 23.7 14 25.5C8.3 23.7 4 19.6 4 13.8V6.5L14 2.5Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+            <path d="M8.5 14.5H11.5L13.3 10.5L15.4 18L17.2 14.5H19.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </div>
+        <div class="brand-copy">
+          <div class="brand-title">SENTIVO <span class="tiny-tag" data-i18n="tinyml">TinyML</span></div>
+          <div class="brand-sub" data-i18n="brandSub">Motorcycle Safety App</div>
+        </div>
+      </div>
+
+      <div class="header-right">
+        <span id="simBadge" class="pill pill-sim hidden" data-i18n="simulated">SIMULATED</span>
+        <span id="socketBadge" class="pill pill-muted"><span class="dot"></span><span id="socketText">...</span></span>
+        <span id="deviceBadge" class="pill pill-offline"><span class="dot"></span><span id="deviceText">Offline</span></span>
+        <button id="langQuickBtn" class="lang-btn" type="button" aria-label="Change language">
+          <svg viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="10" cy="10" r="7.5"/><path d="M2.8 10h14.4M10 2.5c2 2.2 3 4.8 3 7.5s-1 5.3-3 7.5c-2-2.2-3-4.8-3-7.5s1-5.3 3-7.5z"/></svg>
+          <span id="langQuickCode">EN</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Scrollable App Views -->
+    <main class="app-main">
+      <!-- VIEW 1: HOME -->
+      <section class="view active" id="view-home">
+        <!-- Color-Coded Safety Hero -->
+        <div class="hero-card" aria-live="polite">
+          <div class="hero-top">
+            <div class="hero-ring">
+              <svg viewBox="0 0 72 72" width="68" height="68" class="countdown-svg">
+                <circle cx="36" cy="36" r="30" class="ring-track"></circle>
+                <circle cx="36" cy="36" r="30" id="ringProgress" class="ring-progress"></circle>
+              </svg>
+              <span id="heroRingLabel" class="hero-ring-label">IDLE</span>
+            </div>
+            <div class="hero-text">
+              <div class="hero-meta">
+                <span id="heroVariantPill" class="variant-pill">STANDBY</span>
+                <span id="heroLabelCode" class="mono muted">Label: n</span>
+                <span id="heroConfidence" class="mono muted">—</span>
+              </div>
+              <h1 id="heroTitle">Waiting for SENTIVO Device</h1>
+              <p id="heroDesc"></p>
+            </div>
+          </div>
+
+          <div id="countdownBox" class="countdown-box hidden">
+            <div class="countdown-row">
+              <span data-i18n="countdownTitle">Emergency Dispatch Countdown</span>
+              <strong id="countdownText" class="mono">30s</strong>
+            </div>
+            <div class="progress-track"><div id="countdownBar" class="progress-fill"></div></div>
+            <div class="countdown-btns">
+              <button id="dashCancelBtn" class="btn btn-safe" data-i18n="cancelSafeBtn">Cancel Alert — Rider Safe</button>
+              <a id="heroCallLink" class="btn btn-danger" href="tel:+919677608213" data-i18n="callNowBtn">Call Now</a>
+            </div>
+          </div>
+
+          <div class="hero-stats">
+            <div class="mini-stat"><span data-i18n="statStartup">System Startup</span><strong id="statStartup">—</strong></div>
+            <div class="mini-stat"><span data-i18n="statHeartbeat">Last Heartbeat</span><strong id="statHeartbeat" class="mono">—</strong></div>
+            <div class="mini-stat"><span data-i18n="statNetwork">Firmware / Net</span><strong id="statFirmware" class="mono">—</strong></div>
+          </div>
+        </div>
+
+        <!-- KPI Grid -->
+        <div class="kpi-grid">
+          <div class="card kpi"><span class="k-label" data-i18n="kpiAcc">G-Force</span><strong class="mono"><span id="kpiAccMag">1.00</span> <small>g</small></strong><span class="k-foot" data-i18n="kpiAccFoot">Trigger &gt; 2.00 g</span></div>
+          <div class="card kpi"><span class="k-label" data-i18n="kpiGyr">Rotation</span><strong class="mono"><span id="kpiGyrMag">0</span> <small>°/s</small></strong><span class="k-foot" data-i18n="kpiGyrFoot">Trigger &gt; 250°/s</span></div>
+          <div class="card kpi"><span class="k-label" data-i18n="kpiTilt">Tilt Angle</span><strong class="mono"><span id="kpiAngle">0.0</span><small>°</small></strong><span class="k-foot" id="kpiTiltState">—</span></div>
+          <div class="card kpi"><span class="k-label" data-i18n="kpiGps">GPS Fix</span><strong id="kpiGpsFix">—</strong><span class="k-foot mono"><span id="kpiGpsSats">0</span> · <span id="kpiSpeed">0 km/h</span></span></div>
+          <div class="card kpi"><span class="k-label" data-i18n="kpiGsm">GSM Signal</span><strong class="mono"><span id="kpiGsmCsq">0</span> <small>/31</small></strong><span class="k-foot" id="kpiGsmReg">—</span></div>
+          <div class="card kpi"><span class="k-label" data-i18n="kpiCrashProb">Crash Prob</span><strong class="mono"><span id="kpiCrashProb">0</span><small>%</small></strong><span class="k-foot" data-i18n="crashProbFoot">Threshold 50%</span></div>
+        </div>
+
+        <!-- Quick Emergency Call Card -->
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h2 data-i18n="emergencyTitle">Emergency Call &amp; Dispatch</h2>
+              <p class="card-sub"><span data-i18n="targetLabel">Target</span>: <span id="familyNumberText" class="mono">+919677608213</span></p>
+            </div>
+            <span id="callStatusPill" class="pill pill-muted">IDLE</span>
+          </div>
+          <div class="btn-grid-2">
+            <a id="manualCallTel" href="tel:+919677608213" class="btn btn-danger" data-i18n="emergencyCallBtn">Emergency Call</a>
+            <button id="queueGsmCallBtn" class="btn btn-outline" data-i18n="queueGsmCallBtn">Queue SIM800L Call</button>
+          </div>
+          <div class="btn-row-wrap">
+            <button id="queueSmsBtn" class="btn btn-ghost btn-sm" data-i18n="queueSmsBtn">Queue Status SMS</button>
+            <button id="queueHangBtn" class="btn btn-ghost btn-sm" data-i18n="hangUpBtn">Hang Up (ATH)</button>
+          </div>
+        </div>
+
+        <!-- Live GPS Map -->
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h2 data-i18n="mapTitle">Live GPS Location</h2>
+              <p class="card-sub" data-i18n="mapSub">OpenStreetMap tracking with rider trail</p>
+            </div>
+            <div class="head-actions">
+              <button id="recenterMapBtn" class="btn btn-ghost btn-xs" data-i18n="recenter">Recenter</button>
+              <a id="openGmapsBtn" class="btn btn-primary btn-xs disabled" href="#" target="_blank" rel="noopener" data-i18n="openGmaps">Open in Google Maps</a>
+            </div>
+          </div>
+          <div class="map-wrap">
+            <div id="map"></div>
+            <div id="mapEmptyOverlay" class="map-overlay">
+              <div class="map-overlay-box">
+                <strong data-i18n="mapEmptyTitle">No GPS Fix Yet</strong>
+                <p data-i18n="mapEmptyDesc">Coordinates appear once GPS locks or a test event is sent.</p>
+              </div>
+            </div>
+          </div>
+          <div class="map-meta">
+            <div><span data-i18n="latLabel">Latitude</span><strong id="gpsLat" class="mono">—</strong></div>
+            <div><span data-i18n="lngLabel">Longitude</span><strong id="gpsLng" class="mono">—</strong></div>
+            <div><span data-i18n="speedLabel">Speed</span><strong id="gpsSpeed" class="mono">0.0 km/h</strong></div>
+            <div><span data-i18n="lastKnownLabel">Last Known</span><strong id="gpsLastKnown" class="mono">—</strong></div>
+          </div>
+        </div>
+
+        <!-- TinyML Inference -->
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h2 data-i18n="mlTitle">TinyML Live Inference</h2>
+              <p class="card-sub"><span data-i18n="mlSub">MLP 12 → 16 → 8 → 3</span> · <span id="computeUs" class="mono">— µs</span></p>
+            </div>
+            <span id="predLabelPill" class="pill pill-safe">NORMAL (n)</span>
+          </div>
+          <div class="prob-list">
+            <div class="prob-item">
+              <div class="prob-meta"><span data-i18n="probNormal">Normal / Safe (n)</span><strong id="probNText" class="mono">100.0%</strong></div>
+              <div class="bar-bg"><div id="probNBar" class="bar-fill bar-safe" style="width:100%"></div></div>
+            </div>
+            <div class="prob-item">
+              <div class="prob-meta"><span data-i18n="probFall">Tilt / Fall (f)</span><strong id="probFText" class="mono">0.0%</strong></div>
+              <div class="bar-bg"><div id="probFBar" class="bar-fill bar-warn" style="width:0%"></div></div>
+            </div>
+            <div class="prob-item">
+              <div class="prob-meta"><span data-i18n="probImpact">Impact / Crash (i)</span><strong id="probIText" class="mono">0.0%</strong></div>
+              <div class="bar-bg"><div id="probIBar" class="bar-fill bar-danger" style="width:0%"></div></div>
+            </div>
+          </div>
+          <div class="threshold-row">
+            <span><span data-i18n="combinedProb">Combined Crash Prob</span>: <strong id="crashProbText" class="mono">0.0%</strong></span>
+            <span class="muted" data-i18n="thresholdText">Threshold: 50%</span>
+          </div>
+        </div>
+
+        <!-- Hardware Health -->
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h2 data-i18n="hwTitle">Hardware Health</h2>
+              <p class="card-sub" data-i18n="hwSub">Self-test status from ESP32</p>
+            </div>
+            <span id="wifiRssiText" class="mono muted">Wi-Fi: —</span>
+          </div>
+          <div class="health-grid">
+            <div class="health-chip" data-hw="adxl345"><span>ADXL345</span><strong>—</strong></div>
+            <div class="health-chip" data-hw="mpu6050"><span>MPU6050</span><strong>—</strong></div>
+            <div class="health-chip" data-hw="gps"><span>GPS</span><strong>—</strong></div>
+            <div class="health-chip" data-hw="sim800l"><span>SIM800L</span><strong>—</strong></div>
+            <div class="health-chip" data-hw="button"><span data-i18n="hwCancelBtn">Cancel Btn</span><strong>—</strong></div>
+            <div class="health-chip" data-hw="oled"><span>OLED</span><strong>—</strong></div>
+          </div>
+        </div>
+
+        <!-- Preview Feeds -->
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h2 data-i18n="smsFeedTitle">SMS Alert Feed</h2>
+              <p class="card-sub" data-i18n="smsFeedSub">Alerts generated / sent via SIM800L</p>
+            </div>
+            <button class="btn btn-ghost btn-xs jump-view" data-view="alerts" data-i18n="viewAll">View All</button>
+          </div>
+          <div id="smsFeedPreview" class="feed-list"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h2 data-i18n="recentEventsTitle">Recent Detection Events</h2>
+              <p class="card-sub" data-i18n="recentEventsSub">Startup, tilt warnings, crashes &amp; cancels</p>
+            </div>
+            <span class="mono muted" id="eventCounters">0 · 0</span>
+          </div>
+          <div id="alertFeedPreview" class="feed-list"></div>
+        </div>
+      </section>
+
+      <!-- VIEW 2: SENSORS -->
+      <section class="view" id="view-sensors">
+        <div class="section-heading" data-i18n="sensorsTabTitle">Live 6-Axis Sensors</div>
+        <div class="axis-grid">
+          <div class="card axis"><span>AccX</span><strong id="accX" class="mono">0.000</strong><small>g</small></div>
+          <div class="card axis"><span>AccY</span><strong id="accY" class="mono">0.000</strong><small>g</small></div>
+          <div class="card axis"><span>AccZ</span><strong id="accZ" class="mono">1.000</strong><small>g</small></div>
+          <div class="card axis"><span>GyrX</span><strong id="gyrX" class="mono">0.0</strong><small>°/s</small></div>
+          <div class="card axis"><span>GyrY</span><strong id="gyrY" class="mono">0.0</strong><small>°/s</small></div>
+          <div class="card axis"><span>GyrZ</span><strong id="gyrZ" class="mono">0.0</strong><small>°/s</small></div>
+          <div class="card axis accent"><span data-i18n="kpiTilt">Tilt Angle</span><strong id="sensorAngle" class="mono">0.0</strong><small>°</small></div>
+          <div class="card axis accent"><span>|Accel|</span><strong id="sensorAccMag" class="mono">1.000</strong><small>g</small></div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h2 data-i18n="accelChartTitle">G-Force &amp; Tilt Angle</h2>
+              <p class="card-sub" data-i18n="accelChartSub">ADXL345 accelerometer stream</p>
+            </div>
+            <span class="mono muted" id="telemetryCount">0</span>
+          </div>
+          <div class="chart-wrap"><canvas id="accelChart"></canvas></div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h2 data-i18n="gyroChartTitle">Gyroscope Axes</h2>
+              <p class="card-sub" data-i18n="gyroChartSub">MPU6050 angular velocity (deg/s)</p>
+            </div>
+            <span class="mono muted">±2000°/s</span>
+          </div>
+          <div class="chart-wrap"><canvas id="gyroChart"></canvas></div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h2 data-i18n="pinMapTitle">ESP32 GPIO Pin Map</h2>
+              <p class="card-sub" data-i18n="pinMapSub">Exact wiring preserved (unchanged)</p>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th data-i18n="colComponent">Component</th>
+                  <th data-i18n="colInterface">Interface</th>
+                  <th data-i18n="colPins">Pins</th>
+                  <th data-i18n="colAddr">Addr / Baud</th>
+                  <th data-i18n="colStatus">Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr><td>ADXL345</td><td>I2C</td><td class="mono">SDA 21 · SCL 22</td><td class="mono">0x53</td><td id="pinStatusAdxl">—</td></tr>
+                <tr><td>MPU6050</td><td>I2C</td><td class="mono">SDA 21 · SCL 22</td><td class="mono">0x68</td><td id="pinStatusMpu">—</td></tr>
+                <tr><td>SSD1306 OLED</td><td>I2C</td><td class="mono">SDA 21 · SCL 22</td><td class="mono">0x3C</td><td id="pinStatusOled">—</td></tr>
+                <tr><td>GPS</td><td>UART1</td><td class="mono">RX 32 · TX 4</td><td class="mono">9600</td><td id="pinStatusGps">—</td></tr>
+                <tr><td>SIM800L</td><td>UART2</td><td class="mono">RX 27 · TX 26</td><td class="mono">9600</td><td id="pinStatusSim">—</td></tr>
+                <tr><td>Buzzer</td><td>GPIO Out</td><td class="mono">GPIO 25</td><td class="mono">HIGH</td><td><span class="pill pill-muted" data-i18n="configured">Configured</span></td></tr>
+                <tr><td data-i18n="hwCancelBtn">Cancel Btn</td><td>GPIO In</td><td class="mono">GPIO 33</td><td class="mono">PULLUP</td><td id="pinStatusBtn">—</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 3: ALERTS (SMS & CALLS) -->
+      <section class="view" id="view-alerts">
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h2 data-i18n="callControlTitle">Emergency Voice Calls</h2>
+              <p class="card-sub" data-i18n="callControlSub">Auto SIM800L dial + manual controls</p>
+            </div>
+            <span id="callStatusPillFull" class="pill pill-muted">IDLE</span>
+          </div>
+          <div class="btn-grid-2">
+            <a id="manualCallTelFull" href="tel:+919677608213" class="btn btn-danger" data-i18n="callPhoneBtn">Call via Phone (tel:)</a>
+            <button id="queueGsmCallBtnFull" class="btn btn-outline" data-i18n="triggerAtdBtn">Trigger SIM800L Call</button>
+          </div>
+          <div class="btn-row-wrap">
+            <button id="queueSmsBtnFull" class="btn btn-ghost btn-sm" data-i18n="queueSmsBtn">Queue Status SMS</button>
+            <button id="queueHangBtnFull" class="btn btn-ghost btn-sm" data-i18n="hangUpBtn">Hang Up (ATH)</button>
+          </div>
+          <div id="callFeedFull" class="feed-list mt-12"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h2 data-i18n="smsLogTitle">SMS Alert Log</h2>
+              <p class="card-sub" data-i18n="smsFeedSub">Alerts generated / sent via SIM800L</p>
+            </div>
+            <span class="pill pill-muted" id="smsCountBadge">0 SMS</span>
+          </div>
+          <div id="smsFeedFull" class="feed-list tall"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h2 data-i18n="fullHistoryTitle">Full Alert History</h2>
+              <p class="card-sub" data-i18n="recentEventsSub">Startup, tilt warnings, crashes &amp; cancels</p>
+            </div>
+            <span class="pill pill-muted" id="alertCountBadge">0</span>
+          </div>
+          <div id="alertFeedFull" class="feed-list tall"></div>
+        </div>
+      </section>
+
+      <!-- VIEW 4: DATASET & MODEL -->
+      <section class="view" id="view-dataset">
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h2 data-i18n="modelCardTitle">Model &amp; Training Summary</h2>
+              <p class="card-sub" data-i18n="modelCardSub">Embedded neural network on ESP32</p>
+            </div>
+            <span class="pill pill-safe" data-i18n="accuracyBadge">~94% Accuracy</span>
+          </div>
+          <div class="summary-grid">
+            <div class="mini-stat"><span data-i18n="dsScale">Dataset Scale</span><strong>~17,000</strong></div>
+            <div class="mini-stat"><span data-i18n="dsWindow">Window Size</span><strong>150 (3s)</strong></div>
+            <div class="mini-stat"><span data-i18n="dsRate">Sample Rate</span><strong>50 Hz</strong></div>
+            <div class="mini-stat"><span data-i18n="dsArch">Architecture</span><strong class="mono">12→16→8→3</strong></div>
+            <div class="mini-stat"><span data-i18n="dsAct">Activation</span><strong>ReLU + Softmax</strong></div>
+            <div class="mini-stat"><span data-i18n="dsWake">Wake Trigger</span><strong>&gt;2g / &gt;250°/s</strong></div>
+          </div>
+          <div class="mlp-visual">
+            <div class="mlp-node"><strong>12</strong><span>Features</span></div>
+            <span>→</span>
+            <div class="mlp-node"><strong>16</strong><span>ReLU</span></div>
+            <span>→</span>
+            <div class="mlp-node"><strong>8</strong><span>ReLU</span></div>
+            <span>→</span>
+            <div class="mlp-node accent"><strong>3</strong><span>n / f / i</span></div>
+          </div>
+          <p class="schema-note"><strong data-i18n="schemaLabel">CSV Schema</strong>: <code>event_id,t,AccX,AccY,AccZ,GyrX,GyrY,GyrZ,Angle,Label</code></p>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h2 data-i18n="uploadTitle">Upload &amp; Inspect Dataset</h2>
+              <p class="card-sub" data-i18n="uploadSub">Upload sentivo_real.csv</p>
+            </div>
+            <span id="datasetBadge" class="pill pill-muted">No CSV</span>
+          </div>
+          <label id="dropZone" class="drop-zone" for="csvFileInput">
+            <input id="csvFileInput" type="file" accept=".csv,text/csv" hidden />
+            <strong data-i18n="dropPrompt">Tap to choose sentivo_real.csv</strong>
+            <span data-i18n="dropHint">Supports 17,000+ rows · Works online &amp; offline</span>
+          </label>
+          <div id="uploadStatus" class="upload-status hidden"></div>
+
+          <div class="dataset-split">
+            <div class="donut-wrap"><canvas id="datasetChart"></canvas></div>
+            <div class="dataset-counts">
+              <div class="count-row"><span class="dot-tag safe"></span><span data-i18n="dsNormal">Normal (n)</span><strong id="dsCountN" class="mono">—</strong></div>
+              <div class="count-row"><span class="dot-tag warn"></span><span data-i18n="dsFall">Fall (f)</span><strong id="dsCountF" class="mono">—</strong></div>
+              <div class="count-row"><span class="dot-tag danger"></span><span data-i18n="dsImpact">Impact (i)</span><strong id="dsCountI" class="mono">—</strong></div>
+              <div class="count-row total"><span data-i18n="dsTotal">Total Rows</span><strong id="dsTotalRows" class="mono">~17,000</strong></div>
+              <div class="count-row"><span data-i18n="dsUnique">Unique Events</span><strong id="dsUniqueEvents" class="mono">—</strong></div>
+            </div>
+          </div>
+        </div>
+
+        <div id="datasetDetailsWrap" class="stack hidden">
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <h2 data-i18n="statsTitle">Feature Summary Statistics</h2>
+                <p class="card-sub" id="dsFileMeta">—</p>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th data-i18n="colFeature">Feature</th>
+                    <th data-i18n="colMin">Min</th>
+                    <th data-i18n="colMean">Mean</th>
+                    <th data-i18n="colMax">Max</th>
+                  </tr>
+                </thead>
+                <tbody id="dsStatsBody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <h2 data-i18n="previewTitle">CSV Row Preview (first 120 rows)</h2>
+              </div>
+              <div class="filter-pills">
+                <button class="filter-btn active" data-filter="all" data-i18n="filterAll">All</button>
+                <button class="filter-btn" data-filter="n">n</button>
+                <button class="filter-btn" data-filter="f">f</button>
+                <button class="filter-btn" data-filter="i">i</button>
+              </div>
+            </div>
+            <div class="table-wrap scroll-table">
+              <table class="data-table mono-table">
+                <thead id="dsPreviewHead"></thead>
+                <tbody id="dsPreviewBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 5: SETTINGS & LANGUAGE -->
+      <section class="view" id="view-settings">
+        <!-- Language Picker -->
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h2 data-i18n="langTitle">App Language</h2>
+              <p class="card-sub" data-i18n="langSub">Switch instantly between English, Hindi, Telugu &amp; Tamil</p>
+            </div>
+          </div>
+          <div class="lang-grid" id="langGrid">
+            <button class="lang-card" data-lang="en" type="button">
+              <strong>English</strong>
+              <span>English · Default</span>
+            </button>
+            <button class="lang-card" data-lang="hi" type="button">
+              <strong>हिन्दी</strong>
+              <span>Hindi</span>
+            </button>
+            <button class="lang-card" data-lang="te" type="button">
+              <strong>తెలుగు</strong>
+              <span>Telugu</span>
+            </button>
+            <button class="lang-card" data-lang="ta" type="button">
+              <strong>தமிழ்</strong>
+              <span>Tamil</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Alarm & Spoken Voice Alerts -->
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h2 data-i18n="alertsPrefTitle">Alert Sound, Vibration &amp; Voice</h2>
+              <p class="card-sub" data-i18n="alertsPrefSub">Plays alarm &amp; speaks crash warnings in selected language</p>
+            </div>
+          </div>
+          <label class="switch-row">
+            <span data-i18n="alarmToggleLabel">Alarm Siren &amp; Vibration on Fall/Crash</span>
+            <input type="checkbox" id="alarmToggle" checked />
+          </label>
+          <label class="switch-row">
+            <span data-i18n="voiceToggleLabel">Spoken Voice Alerts</span>
+            <input type="checkbox" id="voiceToggle" checked />
+          </label>
+          <button id="testVoiceBtn" class="btn btn-outline btn-sm mt-10" type="button" data-i18n="testVoiceBtn">Test Voice Alert</button>
+        </div>
+
+        <!-- Backend URL -->
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h2 data-i18n="serverTitle">Backend Server Connection</h2>
+              <p class="card-sub" data-i18n="serverSub">Connected to your permanent Railway backend by default</p>
+            </div>
+          </div>
+          <input id="serverUrlInput" type="url" class="text-input mono" placeholder="https://sentivo-dashboard-production.up.railway.app" />
+          <div class="btn-row-wrap mt-10">
+            <button id="saveServerBtn" class="btn btn-primary btn-sm" data-i18n="serverSaveBtn">Save &amp; Reconnect</button>
+            <button id="resetServerBtn" class="btn btn-ghost btn-sm" data-i18n="serverResetBtn">Use Railway Default</button>
+          </div>
+        </div>
+
+        <!-- Test Console -->
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h2 data-i18n="simTitle">Built-in Test Console</h2>
+              <p class="card-sub" data-i18n="simSub">Send simulated events to verify UI &amp; alerts</p>
+            </div>
+          </div>
+          <div class="sim-grid">
+            <button class="btn btn-outline btn-sm" id="simStartupBtn" data-i18n="simBootBtn">Boot Self-Test</button>
+            <button class="btn btn-safe btn-sm" id="simNormalBtn" data-i18n="simNormalBtn">Test Normal (n)</button>
+            <button class="btn btn-warn btn-sm" id="simFallBtn" data-i18n="simFallBtn">Test Fall (f)</button>
+            <button class="btn btn-danger btn-sm" id="simCrashBtn" data-i18n="simCrashBtn">Test Crash (i)</button>
+            <button class="btn btn-outline btn-sm" id="simCancelBtn" data-i18n="simCancelBtn">Device Cancel</button>
+            <button class="btn btn-outline btn-sm" id="simStreamBtn" data-i18n="simStreamStart">Start Stream</button>
+          </div>
+          <button class="btn btn-ghost-danger btn-sm mt-10" id="clearLogsBtn" data-i18n="clearLogsBtn">Clear Logs</button>
+        </div>
+
+        <!-- Install PWA -->
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h2 data-i18n="installTitle">Install as Phone App</h2>
+              <p class="card-sub" data-i18n="installSub">Add SENTIVO to your home screen for full-screen access</p>
+            </div>
+          </div>
+          <button id="installPwaBtn" class="btn btn-primary hidden" data-i18n="installBtn">Install SENTIVO App</button>
+          <p class="muted small-note" data-i18n="installHintAndroid">Android Chrome: Menu (⋮) → Install app / Add to Home screen.</p>
+          <p class="muted small-note" data-i18n="installHintIos">iPhone Safari: Share icon → Add to Home Screen.</p>
+          <p class="safe-note" data-i18n="websiteNote">Separate standalone app — your main Railway website files are untouched.</p>
+        </div>
+      </section>
+    </main>
+
+    <!-- Bottom Native Tab Navigation -->
+    <nav class="bottom-nav" aria-label="App navigation">
+      <button class="bnav-btn active" data-view="home" type="button">
+        <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M3 10.5L12 3l9 7.5V20a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1v-9.5z" stroke-linejoin="round"/></svg>
+        <span data-i18n="navHome">Home</span>
+      </button>
+      <button class="bnav-btn" data-view="sensors" type="button">
+        <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M3 12h4l3-7 4 14 3-7h4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <span data-i18n="navSensors">Sensors</span>
+      </button>
+      <button class="bnav-btn" data-view="alerts" type="button">
+        <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M18 8a6 6 0 10-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9zM13.7 21a2 2 0 01-3.4 0" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <span data-i18n="navAlerts">Alerts</span>
+      </button>
+      <button class="bnav-btn" data-view="dataset" type="button">
+        <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.9"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v6c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 11v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/></svg>
+        <span data-i18n="navDataset">Dataset</span>
+      </button>
+      <button class="bnav-btn" data-view="settings" type="button">
+        <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 01-2.83 2.83l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06a1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06a1.65 1.65 0 001.82.33H9a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06a1.65 1.65 0 00-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg>
+        <span data-i18n="navSettings">Settings</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- Language Quick-Switch Modal -->
+  <div id="langModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="langModalTitle">
+    <div class="modal-sheet">
+      <div class="card-head">
+        <h2 id="langModalTitle" data-i18n="langTitle">App Language</h2>
+        <button id="closeLangModal" class="icon-btn" type="button" aria-label="Close">&times;</button>
+      </div>
+      <div class="lang-grid" id="langModalGrid">
+        <button class="lang-card" data-lang="en" type="button"><strong>English</strong><span>English</span></button>
+        <button class="lang-card" data-lang="hi" type="button"><strong>हिन्दी</strong><span>Hindi</span></button>
+        <button class="lang-card" data-lang="te" type="button"><strong>తెలుగు</strong><span>Telugu</span></button>
+        <button class="lang-card" data-lang="ta" type="button"><strong>தமிழ்</strong><span>Tamil</span></button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.socket.io/4.8.1/socket.io.min.js" crossorigin="anonymous"></script>
+  <script src="i18n.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,12 @@
+{
+  "name": "sentivo-mobile-app",
+  "version": "1.0.0",
+  "description": "Standalone multilingual PWA mobile app for SENTIVO TinyML motorcycle crash & fall detection (English, Hindi, Telugu, Tamil). Connects to the live Railway backend without modifying the website.",
+  "main": "serve.js",
+  "scripts": {
+    "start": "node serve.js"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}

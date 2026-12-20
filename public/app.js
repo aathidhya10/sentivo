@@ -504,7 +504,14 @@
     if (!datasetData) return;
     const headers = datasetData.headers || [];
     const labelKey = headers.find((h) => h.toLowerCase() === 'label') || 'Label';
-    const filtered = (datasetData.sample_rows || []).filter((row) => dsLabelFilter === 'all' || String(row[labelKey] || '').toLowerCase() === dsLabelFilter);
+    const normalizeLbl = (v) => {
+      const s = String(v ?? '').trim().toLowerCase();
+      if (s === '0' || s === 'normal' || s === 'n') return 'n';
+      if (s === '1' || s === 'fall' || s === 'f') return 'f';
+      if (s === '2' || s === 'impact' || s === 'crash' || s === 'i') return 'i';
+      return s;
+    };
+    const filtered = (datasetData.sample_rows || []).filter((row) => dsLabelFilter === 'all' || normalizeLbl(row[labelKey]) === dsLabelFilter);
     $('dsPreviewBody').innerHTML = filtered.length === 0
       ? `<tr><td colspan="${headers.length}" class="muted">No preview rows match filter "${esc(dsLabelFilter)}".</td></tr>`
       : filtered.map((row) => `<tr>${headers.map((h) => `<td>${esc(row[h])}</td>`).join('')}</tr>`).join('');

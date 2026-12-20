@@ -43,6 +43,7 @@ app.use(cors());
 app.use(express.json({ limit: '10mb' }));
 app.use(express.text({ type: 'text/csv', limit: '25mb' }));
 app.use(express.static(path.join(__dirname, 'public')));
+app.use('/docs/images', express.static(path.join(__dirname, 'docs', 'images')));
 
 const upload = multer({
   storage: multer.memoryStorage(),
@@ -59,8 +60,9 @@ const DEFAULT_MODEL_INFO = {
   triggerAccelG: 2.0,
   triggerGyroDps: 250.0,
   crashThreshold: 0.50,
-  accuracyPct: 94.0,
-  approxRows: 17000,
+  accuracyPct: 94.69,
+  approxRows: 17326,
+  evaluationNote: 'Frozen ESP32 weights evaluated on 113 complete 150-row blocks from ml/sentivo_real.csv (likely includes training data; not a verified held-out test set).',
   schema: ['event_id', 't', 'AccX', 'AccY', 'AccZ', 'GyrX', 'GyrY', 'GyrZ', 'Angle', 'Label'],
   labels: {
     n: 'Normal / Safe',
@@ -978,9 +980,9 @@ async function parseSentivoCsv(bufferOrText, filename) {
 
     const lblRaw = parts[idx.label ?? 9] ?? '';
     const lbl = lblRaw.toLowerCase();
-    if (lbl === 'n' || lbl === 'normal') counts.n += 1;
-    else if (lbl === 'f' || lbl === 'fall') counts.f += 1;
-    else if (lbl === 'i' || lbl === 'impact' || lbl === 'crash') counts.i += 1;
+    if (lbl === 'n' || lbl === 'normal' || lbl === '0') counts.n += 1;
+    else if (lbl === 'f' || lbl === 'fall' || lbl === '1') counts.f += 1;
+    else if (lbl === 'i' || lbl === 'impact' || lbl === 'crash' || lbl === '2') counts.i += 1;
     else counts.other += 1;
 
     for (const c of cols) {

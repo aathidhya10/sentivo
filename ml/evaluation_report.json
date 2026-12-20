@@ -1,0 +1,280 @@
+{
+  "evaluated_at": "2026-12-20T06:54:33.637Z",
+  "model_source": "firmware/src/main.cpp",
+  "architecture": "12 -> 16 (ReLU) -> 8 (ReLU) -> 3 (Softmax)",
+  "dataset_path": "ml/sentivo_real.csv",
+  "dataset_stats": {
+    "total_rows": 17326,
+    "row_labels": {
+      "n": 4050,
+      "f": 7193,
+      "i": 6083
+    },
+    "contiguous_event_blocks": 117,
+    "unique_event_ids": 116,
+    "duplicate_event_ids": [
+      {
+        "event_id": 112,
+        "note": "Two distinct 150-row Normal (0) recordings share event_id 112."
+      }
+    ],
+    "complete_150_row_blocks": 113,
+    "short_or_irregular_blocks": [
+      {
+        "event_id": 22,
+        "label": "Fall",
+        "rows": 149
+      },
+      {
+        "event_id": 47,
+        "label": "Impact",
+        "rows": 83
+      },
+      {
+        "event_id": 68,
+        "label": "Fall",
+        "rows": 59
+      },
+      {
+        "event_id": 72,
+        "label": "Fall",
+        "rows": 85
+      }
+    ],
+    "timestamp_anomalies": [
+      {
+        "event_id": 47,
+        "note": "83 rows, time gap > 0.1s up to t=8.67s."
+      },
+      {
+        "event_id": 72,
+        "note": "85 rows, 6 non-monotonic/duplicate timestamps and 2 gaps > 0.1s up to t=8.71s."
+      }
+    ]
+  },
+  "split_caveat": "No separate train/test split manifest was provided. Firmware MEAN[] closely matches CSV feature means, indicating sentivo_real.csv likely includes training data. These numbers are frozen-model evaluations on the supplied CSV, not a verified held-out test-set score.",
+  "primary_complete_150_windows": {
+    "evaluated_events": 113,
+    "skipped_events": 4,
+    "correct_events": 107,
+    "accuracy_pct": 94.69,
+    "confusion_matrix": [
+      [
+        27,
+        0,
+        0
+      ],
+      [
+        3,
+        42,
+        1
+      ],
+      [
+        0,
+        2,
+        38
+      ]
+    ],
+    "class_order": [
+      "Normal",
+      "Fall",
+      "Impact"
+    ],
+    "per_class": {
+      "normal": {
+        "support": 27,
+        "precision_pct": 90,
+        "recall_pct": 100,
+        "f1_pct": 94.74
+      },
+      "fall": {
+        "support": 46,
+        "precision_pct": 95.45,
+        "recall_pct": 91.3,
+        "f1_pct": 93.33
+      },
+      "impact": {
+        "support": 40,
+        "precision_pct": 97.44,
+        "recall_pct": 95,
+        "f1_pct": 96.2
+      }
+    },
+    "binary_crash_detection": {
+      "rule": "P(fall) + P(impact) >= 0.50",
+      "tp": 83,
+      "fn": 3,
+      "fp": 0,
+      "tn": 27,
+      "recall_pct": 96.51,
+      "false_positive_rate_pct": 0
+    },
+    "misclassified": [
+      {
+        "event_id": 33,
+        "rows": 150,
+        "actual": "Fall",
+        "predicted": "Normal",
+        "probs": {
+          "n": 1,
+          "f": 0,
+          "i": 0
+        }
+      },
+      {
+        "event_id": 37,
+        "rows": 150,
+        "actual": "Fall",
+        "predicted": "Normal",
+        "probs": {
+          "n": 0.525,
+          "f": 0.475,
+          "i": 0
+        }
+      },
+      {
+        "event_id": 52,
+        "rows": 150,
+        "actual": "Impact",
+        "predicted": "Fall",
+        "probs": {
+          "n": 0,
+          "f": 0.805,
+          "i": 0.195
+        }
+      },
+      {
+        "event_id": 54,
+        "rows": 150,
+        "actual": "Impact",
+        "predicted": "Fall",
+        "probs": {
+          "n": 0,
+          "f": 0.842,
+          "i": 0.158
+        }
+      },
+      {
+        "event_id": 57,
+        "rows": 150,
+        "actual": "Fall",
+        "predicted": "Impact",
+        "probs": {
+          "n": 0,
+          "f": 0.076,
+          "i": 0.924
+        }
+      },
+      {
+        "event_id": 91,
+        "rows": 150,
+        "actual": "Fall",
+        "predicted": "Normal",
+        "probs": {
+          "n": 1,
+          "f": 0,
+          "i": 0
+        }
+      }
+    ]
+  },
+  "sensitivity_checks": {
+    "all_117_blocks_edge_padded": {
+      "evaluated_events": 117,
+      "correct_events": 109,
+      "accuracy_pct": 93.16,
+      "confusion_matrix": [
+        [
+          27,
+          0,
+          0
+        ],
+        [
+          3,
+          43,
+          3
+        ],
+        [
+          0,
+          2,
+          39
+        ]
+      ],
+      "binary_crash_recall_pct": 96.67
+    },
+    "all_117_blocks_variable_length": {
+      "evaluated_events": 117,
+      "correct_events": 108,
+      "accuracy_pct": 92.31,
+      "confusion_matrix": [
+        [
+          27,
+          0,
+          0
+        ],
+        [
+          3,
+          43,
+          3
+        ],
+        [
+          0,
+          3,
+          38
+        ]
+      ]
+    },
+    "unique_111_complete_ids": {
+      "evaluated_events": 111,
+      "correct_events": 105,
+      "accuracy_pct": 94.59,
+      "confusion_matrix": [
+        [
+          25,
+          0,
+          0
+        ],
+        [
+          3,
+          42,
+          1
+        ],
+        [
+          0,
+          2,
+          38
+        ]
+      ]
+    }
+  },
+  "feature_mean_check": {
+    "firmware_scaler_mean": [
+      7.8561,
+      1.1011,
+      0.7139,
+      331.7681,
+      1411.484,
+      242.9808,
+      335.2295,
+      76.0698,
+      19.9486,
+      0.0339,
+      74.1642,
+      0.6378
+    ],
+    "csv_all_blocks_mean": [
+      7.5119,
+      1.1057,
+      0.6946,
+      315.8824,
+      1363.4296,
+      243.094,
+      326.4462,
+      75.7393,
+      21.2176,
+      0.0328,
+      73.6821,
+      0.6059
+    ]
+  }
+}

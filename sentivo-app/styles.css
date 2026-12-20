@@ -414,3 +414,11 @@ body.mode-warning .countdown-box { border-color: rgba(245, 158, 11, 0.45); }
   .countdown-btns { grid-template-columns: 1fr; }
   .dataset-split { grid-template-columns: 1fr; }
 }
+
+/* ---------- Simplified Home Screen Additions ---------- */
+.source-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.em-idle-note { margin: 0 0 10px; font-size: 0.79rem; color: var(--muted); }
+.em-state-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; }
+@media (max-width: 420px) {
+  .em-state-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

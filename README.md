@@ -1,30 +1,67 @@
-# SENTIVO — TinyML Motorcycle Crash & Fall Detection System
+# SENTIVO
 
-Affordable TinyML-based automatic crash detection, GPS tracking, offline-safe GSM emergency calling, real-time web dashboard, and multilingual mobile app for motorcycle safety.
+An affordable (~₹3,000), offline-first **ESP32 TinyML motorcycle crash and fall detection system** with GPS emergency alerts, SIM800L SMS/voice calling, a 4-tab live web dashboard, and a simplified multilingual mobile app (English, Hindi, Telugu, Tamil).
 
 **Challenge Theme:** Protecting Two-Wheeler Riders  
-**Judge Overview:** See [SUBMISSION.md](./SUBMISSION.md)
+**Live Web Dashboard:** https://sentivo-dashboard-production.up.railway.app  
+**Live Mobile App (PWA):** https://sentivo-mobile-app-production.up.railway.app  
+**Judge Overview:** [SUBMISSION.md](./SUBMISSION.md)
 
-## Live Deployments
-| App | Live URL |
-| --- | --- |
-| **Web Dashboard & Backend API** | https://sentivo-dashboard-production.up.railway.app |
-| **Standalone Multilingual Mobile App (PWA)** | https://sentivo-mobile-app-production.up.railway.app |
-
-## Repository Branches (Classified)
 | Branch | Contents |
 | --- | --- |
-| **[`main`](https://github.com/aathidhya10/sentivo/tree/main)** *(default)* | Complete monorepo — Hardware + Software + Docs |
-| **[`hardware`](https://github.com/aathidhya10/sentivo/tree/hardware)** | ESP32 DevKit firmware, TinyML model, PlatformIO config, HTTP/HTTPS telemetry patch |
-| **[`software`](https://github.com/aathidhya10/sentivo/tree/software)** | Node.js + Express + Socket.IO backend, Web Dashboard (`public/`), Multilingual Mobile App (`sentivo-app/`), deploy configs |
+| **[`main`](https://github.com/aathidhya10/sentivo/tree/main)** *(default)* | Complete monorepo (Hardware + Software + Docs) |
+| **[`hardware`](https://github.com/aathidhya10/sentivo/tree/hardware)** | ESP32 firmware (`firmware/`) |
+| **[`software`](https://github.com/aathidhya10/sentivo/tree/software)** | Backend, Web Dashboard (`public/`), Mobile App (`sentivo-app/`) |
 
-## Architecture & Classification
+---
 
-### 1. Hardware (`firmware/`)
-- **TinyML Model (on-device ESP32):** MLP `12 → 16 (ReLU) → 8 (ReLU) → 3 (Softmax)` trained on ~17,000 rows (~94% accuracy), 150-sample rolling window @ 50 Hz (3 s), wake trigger `> 2.0 g` or `> 250 deg/s`, crash threshold `P(f) + P(i) >= 0.50`.
-- **Dataset Schema:** `event_id,t,AccX,AccY,AccZ,GyrX,GyrY,GyrZ,Angle,Label` (`n` Normal, `f` Fall, `i` Impact).
-- **Offline-Safe Emergency Path:** Power-on self-test, buzzer + cancel countdown, OLED UI, GPS coordinates, and automatic SIM800L SMS + voice call work even without Wi-Fi.
-- **Unchanged GPIO Pin Mapping:**
+## Why SENTIVO Stands Out
+
+Everyday commuters in India ride affordable motorcycles without built-in IMU/eCall safety suites, and phone-only crash apps fail when a phone is damaged, out of battery, inside a pocket, or disconnected from mobile data.
+
+- **Low cost (~₹3,000 BOM):** Built around commodity ESP32 DevKit, ADXL345, MPU6050, NEO-6M-class GPS, SIM800L GSM, OLED, buzzer, and a physical cancel button.
+- **Offline-first safety path:** On-device TinyML inference, local buzzer, cancel button, and SIM800L SMS/voice calls work directly over cellular without depending on Wi-Fi, a phone app, or cloud uptime.
+- **Built for real Indian roads:** Sensor fusion separates brief potholes or hard braking from actual fall/impact signatures before triggering the cancel countdown.
+- **Accessible family alerts:** Standalone installable mobile app supports **English**, **हिन्दी (Hindi)**, **తెలుగు (Telugu)**, and **தமிழ் (Tamil)** with spoken voice alerts and vibration.
+
+---
+
+## System Architecture
+
+```mermaid
+flowchart LR
+    subgraph Bike["Motorcycle Unit (ESP32 DevKit)"]
+        ADXL["ADXL345 (0x53)\nHigh-g Impact ±16g"] --> ESP["ESP32 TinyML\nMLP 12→16→8→3"]
+        MPU["MPU6050 (0x68)\nGyroscope ±2000°/s"] --> ESP
+        GPS["GPS UART1\nRX 32 / TX 4"] --> ESP
+        BTN["Cancel Btn\nGPIO 33"] --> ESP
+        ESP --> BUZ["Buzzer\nGPIO 25"]
+        ESP --> OLED["SSD1306 OLED\n(0x3C)"]
+        ESP --> SIM["SIM800L UART2\nRX 27 / TX 26"]
+    end
+
+    SIM -->|"Offline Emergency Path"| FAM["Emergency Contact\nSMS + Google Maps + Call"]
+    ESP -->|"Wi-Fi HTTP/HTTPS\n(Optional Telemetry)"| API["Node.js + Express\n+ Socket.IO (Railway)"]
+    API --> WEB["4-Tab Web Dashboard\n(public/)"]
+    API --> APP["Multilingual PWA\n(sentivo-app/)"]
+```
+
+---
+
+## Sensor Fusion Rationale — Why Both ADXL345 and MPU6050?
+
+Single-sensor thresholds produce frequent false alarms on speed breakers, potholes, and emergency braking. SENTIVO fuses two complementary I2C sensors on `SDA 21 / SCL 22`:
+
+| Sensor | I2C Address | Role | What It Contributes |
+| --- | --- | --- | --- |
+| **ADXL345** | `0x53` | High-g linear acceleration (up to **±16 g**) | Captures sharp crash impact peaks, free-fall drops (`< 0.4 g`), and max jerk without saturating like lower-range accelerometers. |
+| **MPU6050** | `0x68` | High-rate angular velocity / spin (**±2000 deg/s**) | Measures rapid rotation and tipping during a slide or fall so straight-line potholes and hard braking are separated from genuine crashes. |
+
+From a 150-sample rolling window (3 s @ 50 Hz), `sentivo_features()` computes 12 summary features (peak/mean/std acceleration, jerk, peak/mean/std spin, max/mean tilt, free-fall ratio, tilt delta, final Z-axis gravity) and feeds them into the embedded `12 → 16 (ReLU) → 8 (ReLU) → 3 (Softmax)` classifier (`n` Normal, `f` Fall, `i` Impact).
+
+---
+
+## Hardware Pin Mapping (Preserved Unchanged)
 
 | Component | Interface | GPIO Pins | Address / Baud |
 | --- | --- | --- | --- |
@@ -36,111 +73,92 @@ Affordable TinyML-based automatic crash detection, GPS tracking, offline-safe GS
 | Buzzer | Digital Out | `GPIO 25` | Active HIGH |
 | Cancel Button | Digital In | `GPIO 33` | `INPUT_PULLUP` |
 
-### 2. Software — Backend & Web Dashboard (`server.js`, `public/`)
-- **Real-Time Stack:** Node.js, Express, Socket.IO, CORS, Multer.
-- **Safety Variants:** **SAFE (green)**, **TILT / FALL WARNING (`f`, amber)**, **CRASH / IMPACT ALERT (`i`, pulsing red + countdown ring)**.
-- **Panels:** Startup/online heartbeat watchdog, Leaflet + OpenStreetMap GPS map with breadcrumb trail & Google Maps button, 6-axis sensor cards & Chart.js live graphs, TinyML probability bars, hardware self-test health chips, SMS feed, Emergency Call panel (`tel:` + SIM800L command queue), and `sentivo_real.csv` dataset uploader/inspector.
-- **Built-in Test Console:** Simulate Boot Self-Test, Normal (`n`), Fall (`f`), Crash (`i`), Device Cancel, and Auto-Stream without hardware.
+---
 
-### 3. Software — Standalone Multilingual Mobile App (`sentivo-app/`)
-- Installable **Progressive Web App (PWA)** with real `192×192` & `512×512` PNG icons (`any` + `maskable`), manifest, and offline service worker.
-- Instant language switcher persisted in `localStorage`: **English (`en`)**, **हिन्दी / Hindi (`hi`)**, **తెలుగు / Telugu (`te`)**, and **தமிழ் / Tamil (`ta`)**.
-- Alarm siren, vibration, and **spoken voice alerts** (`speechSynthesis`) in the selected language.
-- Full feature parity with the web dashboard, plus offline client-side CSV parsing fallback.
-- Connects directly to the live Railway backend with zero modifications to the website.
+## Project Development Timeline
 
-## Folder Structure
-```text
-sentivo/
-├── firmware/                  # [HARDWARE] ESP32 TinyML + SIM800L + GPS firmware
-│   ├── platformio.ini         # PlatformIO config (ESP32 DevKit)
-│   ├── telemetry_patch.h      # Drop-in Wi-Fi HTTP/HTTPS telemetry helper
-│   └── src/
-│       └── main.cpp           # Full firmware (all GPIO pins preserved)
-├── server.js                  # [SOFTWARE] Express + Socket.IO API & CSV parser
-├── package.json               # Backend dependencies
-├── package-lock.json          # Locked dependency tree
-├── railway.json               # Railway deployment config (RAILPACK)
-├── render.yaml                # Render free Blueprint config
-├── public/                    # [SOFTWARE] Live Web Dashboard frontend
-│   ├── index.html
-│   ├── styles.css
-│   └── app.js
-├── sentivo-app/               # [SOFTWARE] Standalone Multilingual Mobile App (PWA)
-│   ├── index.html
-│   ├── styles.css
-│   ├── i18n.js                # EN / HI / TE / TA translations (125 keys)
-│   ├── app.js
-│   ├── manifest.json
-│   ├── sw.js
-│   ├── serve.js
-│   ├── package.json
-│   ├── railway.json
-│   ├── README.md
-│   └── icons/                 # SVG + 192px & 512px PNG (any & maskable)
-├── SUBMISSION.md              # Hackathon judge overview
-├── README.md                  # This file
-└── LICENSE                    # MIT License
-```
+| Phase | Milestone | Status |
+| --- | --- | --- |
+| 1 | Problem framing & rider safety requirements (false-alarm cancel window, offline GSM backup) | Completed |
+| 2 | Hardware wiring, I2C scan (`0x3C`, `0x53`, `0x68`), UART GPS/SIM800L bring-up & power-on self-test | Completed |
+| 3 | Sensor data logging (`sentivo_real.csv`, ~17,000 rows reference) & TinyML MLP training (`12→16→8→3`) | Completed — attach notebook & confusion matrix |
+| 4 | On-device ESP32 deployment with buzzer countdown, OLED messages & SIM800L SMS/voice call | Verified on bench (SMS + `ATD`/`ATH` call) |
+| 5 | Railway backend (`server.js`), 4-tab web dashboard & simplified multilingual mobile app (PWA) | Deployed & live |
+| 6 | Controlled outdoor field testing (GPS lock, real bike vibrations, pothole rejection, false-alarm rate) | Pending documentation |
 
-## Quick Start (Local)
+---
 
-### Backend + Web Dashboard
+## Real Hardware Media & Evidence Slots
+
+> Place verified images and video at the exact paths below (no placeholder photos or fabricated plots are included in this repo).
+
+### Prototype Hardware Setup (ESP32 + ADXL345 + MPU6050 + GPS + SIM800L)
+![SENTIVO Hardware Prototype](docs/images/prototype-hardware.jpg)
+*Placeholder path: `docs/images/prototype-hardware.jpg`*
+
+### Circuit / Wiring Diagram
+![SENTIVO Circuit Diagram](docs/images/circuit-diagram.png)
+*Placeholder path: `docs/images/circuit-diagram.png`*
+
+### Model Confusion Matrix & Evaluation Results
+![SENTIVO Confusion Matrix](docs/images/confusion-matrix.png)
+*Placeholder path: `docs/images/confusion-matrix.png` — reference figure reported during training is ~94% on ~17,000 rows; attach exported evaluation script output and dataset split here.*
+
+### End-to-End Demo Video
+- File slot: `docs/demo.mp4` *(or replace this line with your YouTube / Google Drive demo video link)*
+
+---
+
+## Verification Transparency Table
+
+We clearly separate **Live Hardware Data**, **Simulated Demo Data**, and **Stored ML Results** across both the documentation and the UI:
+
+| Feature | Status | Notes |
+| --- | --- | --- |
+| ESP32 I2C sensor reads (`ADXL345`, `MPU6050`), OLED, buzzer, cancel button | **Hardware-Verified** | Verified via Serial `selfTest()` & bench tests on preserved GPIO pins. |
+| SIM800L emergency SMS & voice call (`ATD` / `ATH`) | **Hardware-Verified** | Bench-verified (`SMS done.`, `ATD` `OK`, `ATH` `OK`). **Limitation:** SIM800L relies on 2G/GSM coverage; when 2G signal is unavailable or unregistered, the module falls back to local buzzer/OLED SOS only (4G module upgrade planned). |
+| Embedded TinyML MLP inference (`sentivo_features` + `sentivo_predict`) | **Hardware-Verified** | Compiled and executed on ESP32 (`WIN=150`, `12→16→8→3`). |
+| Training accuracy (~94%) & dataset size (~17,000 rows) | **Stored ML Reference** | Weights are embedded in `firmware/src/main.cpp`; raw `sentivo_real.csv`, training script, and confusion matrix must be added separately for independent verification. |
+| Web Dashboard (4 tabs) & Standalone Multilingual App (EN / HI / TE / TA) | **Software-Implemented** | Live on Railway; endpoints `/api/telemetry`, `/api/alert`, `/api/health`, `/api/dataset/upload` verified via HTTP/Socket.IO. |
+| Browser Demo Controls (`NORMAL` / `FALL` / `IMPACT` / auto-stream) | **Simulated for Demo** | Strictly tagged `simulated: true` and highlighted with a purple **SIMULATED DEMO DATA** banner so judges never mistake demo packets for live ESP32 readings. |
+| GPS outdoor lock & full motorcycle crash field trials | **Pending Field Media** | Requires open-sky GPS lock and real-road test video in `docs/demo.mp4`. |
+
+---
+
+## Dashboard & App Organization
+
+### Web Dashboard (`public/`) — 4 Clean Tabs
+- **Overview:** ESP32 Online/Offline badge, current safety state (`NORMAL` / `FALL` / `IMPACT`), GPS fix, GSM signal, and an always-visible **Data Source Banner** (`LIVE HARDWARE DATA` / `SIMULATED DEMO DATA` / `STORED ML RESULTS`).
+- **Live Monitoring:** Real-time ADXL345 G-force & tilt chart, MPU6050 gyroscope/spin chart, 6-axis cards, live Leaflet GPS map, hardware self-test health cards, and GPIO pin reference.
+- **Emergency & Alerts:** Active countdown status, SMS log with Google Maps links, voice call log, manual remote triggers (`call`, `sms`, `status`, `hang`), and recent alert history.
+- **ML Analytics:** TinyML probability bars (`n` / `f` / `i`), inference latency (`µs`), dataset inspector (`sentivo_real.csv`), and labeled placeholders for confusion matrix & test report.
+
+### Mobile App (`sentivo-app/`) — Simplified Home + Multilingual Support
+- **Home Screen (strictly 3 focused cards):**
+  1. Rider safety status (color-coded `SAFE` / `FALL` / `CRASH` + data-source pill)
+  2. Current GPS location + map preview
+  3. Emergency alert status (countdown / SMS / call state + Cancel / Call)
+- **Secondary Tabs:** `Sensors` (TinyML bars + raw 6-axis values + charts + health), `Alerts` (calls + SMS + history), `Dataset` (model summary + CSV inspector), `Settings` (**English / हिन्दी / తెలుగు / தமிழ்**, siren/vibration, spoken voice alerts, server URL, Demo Controls, PWA install).
+
+---
+
+## Run Locally & Flash
+
 ```powershell
+# 1. Backend + 4-Tab Web Dashboard
 npm install
 npm start
-```
-Open **http://localhost:3000**
+# Open http://localhost:3000
 
-### Standalone Multilingual Mobile App
-```powershell
+# 2. Standalone Multilingual Mobile App
 cd sentivo-app
 node serve.js
-```
-Open **http://localhost:4173**
+# Open http://localhost:4173
 
-## REST API Endpoints
-| Method | Endpoint | Purpose |
-| --- | --- | --- |
-| `POST` | `/api/telemetry` | Receives periodic ESP32 telemetry JSON & returns queued GSM commands |
-| `POST` | `/api/alert` | Receives urgent `crash`, `fall`, `cancelled`, `dispatched`, or `startup` events |
-| `GET` | `/api/status` | Latest device state, online/offline flag, GPS track & recent points |
-| `GET` | `/api/logs` | Alert history, SMS feed, call logs (`?type=sms|call|alert|telemetry&limit=100`) |
-| `POST` | `/api/cancel` | Cancels an active alert countdown from dashboard/app |
-| `POST` | `/api/command` | Queues `call`, `sms`, `status`, `hang`, or `cancel_alert` for SIM800L |
-| `GET` | `/api/command/next` | Drains pending commands for ESP32 |
-| `POST` | `/api/dataset/upload` | Uploads & parses `sentivo_real.csv` |
-| `GET` | `/api/dataset` | Model info & latest uploaded dataset summary |
-| `GET` | `/api/health` | Cloud health check |
-
-## Connect the ESP32
-1. Open `firmware/telemetry_patch.h` and configure:
-   - `WIFI_SSID` and `WIFI_PASSWORD` *(use a **2.4 GHz** network / hotspot)*
-   - `SERVER_BASE` (`https://sentivo-dashboard-production.up.railway.app` or local `http://<PC_IP>:3000`)
-   - `API_KEY` (leave `""` unless `SENTIVO_API_KEY` is configured on the server)
-2. Build & flash with PlatformIO or Arduino IDE (`115200` baud Serial Monitor):
-   ```powershell
-   pio run -t upload
-   pio device monitor -b 115200
-   ```
-3. Note: `firmware/src/main.cpp` uses `#define CANCEL_SECONDS 15`. The web dashboard and app dynamically honor whatever `cancel_seconds` value the device sends (change to `30` if desired).
-
-## Quick API Tests (`curl`)
-```bash
-# Normal (n)
-curl -X POST https://sentivo-dashboard-production.up.railway.app/api/telemetry \
-  -H "Content-Type: application/json" \
-  -d '{"device_started":true,"status":"Monitoring - All Normal","lat":13.0827,"lng":80.2707,"speed":42,"sats":9,"gps_fix":true,"gsm_signal":20,"gsm_registered":true,"acc":[0.04,-0.02,0.98],"gyr":[2.1,-1.4,0.8],"angle":8.4,"label":"n","confidence":0.96,"probs":{"n":0.96,"f":0.03,"i":0.01},"simulated":true}'
-
-# Fall Warning (f)
-curl -X POST https://sentivo-dashboard-production.up.railway.app/api/alert \
-  -H "Content-Type: application/json" \
-  -d '{"event":"fall","label":"f","status":"Abnormal Tilt / Fall Detected","lat":13.0827,"lng":80.2707,"acc":[1.45,-1.82,0.42],"gyr":[195,-242,88],"angle":68.4,"confidence":0.89,"probs":{"n":0.06,"f":0.89,"i":0.05},"cancel_seconds":30,"sms_sent":true,"simulated":true}'
-
-# Crash Alert (i)
-curl -X POST https://sentivo-dashboard-production.up.railway.app/api/alert \
-  -H "Content-Type: application/json" \
-  -d '{"event":"crash","label":"i","status":"HIGH-G IMPACT DETECTED","lat":13.0827,"lng":80.2707,"acc":[4.25,-3.10,2.15],"gyr":[420,-360,210],"angle":83.2,"confidence":0.94,"probs":{"n":0.02,"f":0.04,"i":0.94},"cancel_seconds":30,"sms_sent":true,"call_triggered":true,"simulated":true}'
+# 3. ESP32 Firmware (set 2.4 GHz WIFI_SSID / WIFI_PASSWORD in firmware/telemetry_patch.h)
+cd firmware
+pio run -t upload
+pio device monitor -b 115200
 ```
 
 ## License

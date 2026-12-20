@@ -1178,6 +1178,28 @@ body.mode-warning .countdown-box { border-color: rgba(245, 158, 11, 0.45); }
 }
 
 .artifact-placeholder strong.mono { color: var(--info); font-size: 0.82rem; }
+.artifact-img-wrap {
+  display: block;
+  border-radius: 11px;
+  overflow: hidden;
+  border: 1px solid var(--border-strong);
+  background: #070c15;
+}
+.artifact-img-wrap img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.eval-caveat {
+  margin-top: 8px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: rgba(245, 158, 11, 0.08);
+  border: 1px solid rgba(245, 158, 11, 0.35);
+  color: #fde68a;
+  font-size: 0.72rem;
+  line-height: 1.45;
+}
 .placeholder-metrics { display: flex; flex-direction: column; gap: 6px; margin-top: 4px; }
 .placeholder-metrics > div { display: flex; justify-content: space-between; gap: 10px; border-bottom: 1px solid var(--border); padding-bottom: 4px; font-size: 0.76rem; }
 .placeholder-metrics strong { color: #cbd5e1; }

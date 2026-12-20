@@ -424,7 +424,7 @@
               </div>
             </div>
             <div class="model-summary-grid">
-              <div class="mini-stat"><span class="label">Dataset Scale</span><strong>~17,000 rows</strong></div>
+              <div class="mini-stat"><span class="label">Dataset Scale</span><strong>17,326 rows</strong></div>
               <div class="mini-stat"><span class="label">Window</span><strong>150 samples (3s)</strong></div>
               <div class="mini-stat"><span class="label">Sample Rate</span><strong>50 Hz</strong></div>
               <div class="mini-stat"><span class="label">Topology</span><strong class="mono">12 → 16 → 8 → 3</strong></div>
@@ -444,30 +444,33 @@
           </div>
         </div>
 
-        <!-- Training & Evaluation Artifacts (Honest Placeholders — NO fake numbers) -->
+        <!-- Training & Evaluation Artifacts (Real Frozen-Model Evaluation) -->
         <div class="card">
           <div class="card-head">
             <div>
-              <h2>Training &amp; Evaluation Artifacts <span class="stored-tag">PLACEHOLDER</span></h2>
-              <p class="card-sub">Drop verified results from your Python training notebook into <code>docs/images/</code> — no fabricated metrics are shown here.</p>
+              <h2>Model Evaluation &amp; Confusion Matrix <span class="stored-tag">FROZEN MODEL EVAL</span></h2>
+              <p class="card-sub">Reproducible evaluation of the exact weights in <code>firmware/src/main.cpp</code> on <code>ml/sentivo_real.csv</code> (run <code>node ml/evaluate_model.js</code>).</p>
             </div>
+            <a class="btn btn-sm" href="/docs/images/confusion-matrix.png" target="_blank" rel="noopener">Open Full Image ↗</a>
           </div>
           <div class="artifact-grid">
             <div class="artifact-slot">
-              <div class="artifact-placeholder">
-                <strong class="mono">docs/images/confusion-matrix.png</strong>
-                <span>Confusion matrix image placeholder — export from your evaluation script (Normal / Fall / Impact) and place at this path.</span>
-              </div>
+              <a class="artifact-img-wrap" href="/docs/images/confusion-matrix.png" target="_blank" rel="noopener">
+                <img src="/docs/images/confusion-matrix.png" alt="SENTIVO TinyML Confusion Matrix evaluated on 113 complete 150-row blocks from ml/sentivo_real.csv" loading="lazy" />
+              </a>
             </div>
             <div class="artifact-slot">
               <div class="artifact-placeholder">
-                <strong class="mono">Test Accuracy &amp; Classification Report</strong>
+                <strong class="mono">Classification Summary (n = 113 complete 150-row blocks)</strong>
                 <div class="placeholder-metrics">
-                  <div><span>Reported Training Reference</span><strong>~94% (unverified here)</strong></div>
-                  <div><span>Precision / Recall / F1</span><strong>Attach notebook output</strong></div>
-                  <div><span>Train / Val / Test Split</span><strong>Pending upload</strong></div>
-                  <div><span>Dataset File</span><strong>sentivo_real.csv (upload below)</strong></div>
+                  <div><span>3-Class Accuracy</span><strong>94.69% (107 / 113)</strong></div>
+                  <div><span>Crash / Fall Recall (P(f)+P(i)≥0.5)</span><strong>96.51% (83 / 86)</strong></div>
+                  <div><span>Normal False-Positive Rate</span><strong>0.00% (0 / 27)</strong></div>
+                  <div><span>Normal F1 / Fall F1 / Impact F1</span><strong>94.74% / 93.33% / 96.20%</strong></div>
+                  <div><span>All 117 Blocks (4 short padded)</span><strong>93.16% (109 / 117)</strong></div>
+                  <div><span>Dataset Audit</span><strong>17,326 rows · 116 unique IDs (#112 dup)</strong></div>
                 </div>
+                <span class="eval-caveat"><strong>Split caveat:</strong> No separate train/test split manifest was supplied. Feature means of <code>sentivo_real.csv</code> closely match firmware <code>MEAN[]</code>, so it likely includes training data — not a verified held-out test-set score.</span>
               </div>
             </div>
           </div>

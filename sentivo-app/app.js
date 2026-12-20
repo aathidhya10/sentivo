@@ -306,15 +306,21 @@
   function syncCountdown(activeAlert) {
     clearInterval(countdownInterval);
     const box = $('countdownBox');
+    const idleNote = $('homeEmIdleText');
+    const cancelBtn = $('dashCancelBtn');
     const ringProgress = $('ringProgress');
     if (!activeAlert || !activeAlert.expires_at) {
       box.classList.add('hidden');
+      idleNote.classList.remove('hidden');
+      cancelBtn.classList.add('hidden');
       ringProgress.style.strokeDashoffset = '0';
       return;
     }
 
     box.classList.remove('hidden');
-    const totalSec = Number(activeAlert.cancel_seconds) || 30;
+    idleNote.classList.add('hidden');
+    cancelBtn.classList.remove('hidden');
+    const totalSec = Number(activeAlert.cancel_seconds) || 15;
     const expiresMs = Date.parse(activeAlert.expires_at);
 
     const tick = () => {
@@ -389,11 +395,16 @@
     $('deviceText').textContent = s.online ? (s.device_started ? t('espArmed') : t('espOnline')) : t('espOffline');
     $('simBadge').classList.toggle('hidden', !s.simulated);
 
+    const srcPill = $('homeSourcePill');
+    if (srcPill) {
+      if (s.online && !s.simulated) { srcPill.className = 'pill pill-safe'; srcPill.textContent = t('srcLiveHw'); }
+      else if (s.simulated) { srcPill.className = 'pill pill-sim'; srcPill.textContent = t('srcSimDemo'); }
+      else { srcPill.className = 'pill pill-offline'; srcPill.textContent = t('srcOffline'); }
+    }
+
     $('heroVariantPill').textContent = mode === 'CRASH' ? t('pillCrash')
       : mode === 'WARNING' ? t('pillWarning')
       : mode === 'SAFE' ? t('pillSafe') : t('pillStandby');
-    $('heroLabelCode').textContent = `${t('labelWord')}: ${s.label || 'n'}`;
-    $('heroConfidence').textContent = s.confidence > 0 ? `${t('confidenceWord')}: ${(s.confidence * 100).toFixed(1)}%` : '—';
 
     if (mode === 'CRASH') {
       $('heroTitle').textContent = t('titleCrash');
@@ -415,19 +426,14 @@
 
     syncCountdown(s.active_alert);
 
-    $('statStartup').textContent = s.device_started ? t('statStarted') : t('statNotStarted');
     $('statHeartbeat').textContent = s.last_heartbeat
       ? `${fmtTime(s.last_heartbeat)}${s.heartbeat_age_sec != null ? ` (${s.heartbeat_age_sec}s)` : ''}`
       : '—';
-    $('statFirmware').textContent = `${s.firmware_version || 'v1.0'} · ${s.network?.type || 'Wi-Fi+GSM'}`;
 
     const acc = s.sensors?.acc || { x: 0, y: 0, z: 1, mag: 1 };
     const gyr = s.sensors?.gyr || { x: 0, y: 0, z: 0, mag: 0 };
     const ang = Number(s.sensors?.angle || 0);
 
-    $('kpiAccMag').textContent = Number(acc.mag).toFixed(2);
-    $('kpiGyrMag').textContent = Math.round(Number(gyr.mag));
-    $('kpiAngle').textContent = ang.toFixed(1);
     $('kpiTiltState').textContent = ang >= 55 ? t('tiltFallen') : ang >= 35 ? t('tiltHigh') : t('tiltUpright');
 
     $('accX').textContent = Number(acc.x).toFixed(3);
@@ -441,16 +447,13 @@
 
     $('kpiGpsFix').textContent = s.gps?.fix ? t('gps3dFix') : (s.gps?.last_known_lat != null ? t('gpsLastKnown') : t('gpsNoFix'));
     $('kpiGpsSats').textContent = `${s.gps?.sats || 0} ${t('satsWord')}`;
-    $('kpiSpeed').textContent = `${Number(s.gps?.speed_kmh || 0).toFixed(0)} km/h`;
     $('kpiGsmCsq').textContent = String(s.network?.gsm_signal ?? 0);
-    $('kpiGsmReg').textContent = s.network?.gsm_registered ? t('gsmReg') : t('gsmNotReg');
     $('wifiRssiText').textContent = s.network?.wifi_rssi != null ? `Wi-Fi: ${s.network.wifi_rssi} dBm` : 'Wi-Fi: —';
 
     const pN = Number(s.probs?.n ?? 1) * 100;
     const pF = Number(s.probs?.f ?? 0) * 100;
     const pI = Number(s.probs?.i ?? 0) * 100;
     const pCrash = Math.min(100, pF + pI);
-    $('kpiCrashProb').textContent = pCrash.toFixed(0);
     $('crashProbText').textContent = `${pCrash.toFixed(1)}%`;
     $('probNText').textContent = `${pN.toFixed(1)}%`;
     $('probFText').textContent = `${pF.toFixed(1)}%`;
@@ -469,7 +472,6 @@
     $('familyNumberText').textContent = phone;
     $('manualCallTel').href = `tel:${phone}`;
     $('manualCallTelFull').href = `tel:${phone}`;
-    $('heroCallLink').href = `tel:${phone}`;
 
     const callStRaw = String(s.call_status || 'IDLE').toUpperCase();
     const callCls = callStRaw === 'CALLING' ? 'pill-danger' : callStRaw === 'PENDING' ? 'pill-warn' : callStRaw === 'CANCELLED' ? 'pill-safe' : 'pill-muted';
@@ -477,6 +479,8 @@
     $('callStatusPill').textContent = translateCallStatus(callStRaw);
     $('callStatusPillFull').className = `pill ${callCls}`;
     $('callStatusPillFull').textContent = translateCallStatus(callStRaw);
+    if ($('homeCallState')) $('homeCallState').textContent = translateCallStatus(callStRaw);
+    if ($('homeSmsState')) $('homeSmsState').textContent = s.sms_sent ? t('smsSentShort') : t('smsNoneShort');
 
     ['adxl345', 'mpu6050', 'gps', 'sim800l', 'button', 'oled'].forEach((k) => setHealthChip(k, s.health?.[k]));
 
@@ -503,18 +507,6 @@
         </div>
       </div>`).join('');
 
-    $('smsFeedPreview').innerHTML = smsLogs.length === 0 ? empty : smsLogs.slice(0, 3).map((sms) => `
-      <div class="feed-item sev-${esc(sms.status)}">
-        <div class="feed-top">
-          <span class="pill ${sms.status === 'SENT' ? 'pill-safe' : 'pill-warn'}">${esc(sms.status)}</span>
-          <span class="mono muted">${fmtTime(sms.timestamp)}</span>
-        </div>
-        <div class="feed-msg">${esc(sms.message)}</div>
-        <div class="feed-foot">
-          <span class="mono">${esc(sms.recipient)}</span>
-          ${sms.maps_url ? `<a href="${esc(sms.maps_url)}" target="_blank" rel="noopener">${esc(t('openMapShort'))}</a>` : ''}
-        </div>
-      </div>`).join('');
     $('smsCountBadge').textContent = `${smsLogs.length} SMS`;
   }
 
@@ -553,7 +545,6 @@
         </div>`;
     };
     $('alertFeedFull').innerHTML = alertLogs.length === 0 ? empty : alertLogs.map(itemHtml).join('');
-    $('alertFeedPreview').innerHTML = alertLogs.length === 0 ? empty : alertLogs.slice(0, 3).map(itemHtml).join('');
     $('alertCountBadge').textContent = String(alertLogs.length);
   }
 
@@ -715,9 +706,7 @@
 
   $('queueGsmCallBtn').addEventListener('click', queueCall);
   $('queueGsmCallBtnFull').addEventListener('click', queueCall);
-  $('queueHangBtn').addEventListener('click', queueHang);
   $('queueHangBtnFull').addEventListener('click', queueHang);
-  $('queueSmsBtn').addEventListener('click', queueSms);
   $('queueSmsBtnFull').addEventListener('click', queueSms);
 
   // ---------- Settings ----------
